@@ -20,7 +20,7 @@ export const createEvent = async (req: Request, res: Response) => {
       startTime: data.startTime,
       venueId: data.venueId,
       endTime: data.endTime,
-      createdBy: req.user.id,
+      createdBy: req.user!!.id,
     });
     console.log("Hello",event)
     return res.status(201).json({

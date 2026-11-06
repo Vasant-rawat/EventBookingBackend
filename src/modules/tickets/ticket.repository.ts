@@ -3,7 +3,7 @@ import { ticketSchema } from "../../database/schema/ticket";
 import { bookingSchema } from "../../database/schema/booking";
 import { and, eq } from "drizzle-orm";
 
-export function createTicket(data: { bookingId: number; seatIds: number[] }) {
+export  async function createTicket(data: { bookingId: number; seatIds: number[] }) {
   if (data.seatIds.length === 0) {
     throw new Error("At least one seat is  required to issue a ticket");
   }
@@ -11,14 +11,13 @@ export function createTicket(data: { bookingId: number; seatIds: number[] }) {
     bookingId: data.bookingId,
     seatId,
   }));
-  return db.insert(ticketSchema).values(rows).returning();
+  return await  db.insert(ticketSchema).values(rows).returning();
 }
-
 export async function getTicketByBookingId(data: {
   bookingId: number;
   userId: number;
 }) {
-  return db
+  return await db
     .select({
       ticketId: ticketSchema.ticketId,
       bookingId: ticketSchema.bookingId,
@@ -36,9 +35,8 @@ export async function getTicketByBookingId(data: {
       ),
     );
 }
-
 export async function getUserTickets(userId: number) {
-  const [tickets] = await db
+  const tickets = await db
     .select({
       ticketId: ticketSchema.ticketId,
       bookingId: ticketSchema.bookingId,
@@ -50,6 +48,5 @@ export async function getUserTickets(userId: number) {
       eq(ticketSchema.bookingId, bookingSchema.bookingId),
     )
     .where(eq(bookingSchema.userId, userId));
-
-  return tickets ?? null;
+  return tickets;
 }

@@ -4,6 +4,7 @@ import { env } from "../config/env";
 
 const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
   try {
+    console.log("hello from auth middleware")
     const authHeader = req.get("Authorization");
     if (!authHeader) {
       return res.status(401).json({

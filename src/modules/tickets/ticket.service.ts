@@ -1,19 +1,19 @@
 import { createTicket ,getTicketByBookingId,getUserTickets} from "./ticket.repository"
 
-export const createTicketService = (data: {
+export const createTicketService = async (data: {
   bookingId: number
   seatIds: number[]
-}, seatIds: any) => {
-    createTicket(data)
+}) => {
+    return await createTicket(data)
 }
 
-export const getTicketByBookingIdService = (data: {
+export const getTicketByBookingIdService = async(data: {
   bookingId: number,
  userId:number
 }) => {
-getTicketByBookingId(data)
+return await getTicketByBookingId(data)
 }
 
-export const getUserTicketsService = (userId: number)=>{
-  getUserTickets(userId)
+export const getUserTicketsService = async(userId: number)=>{
+  return await getUserTickets(userId)
 }
