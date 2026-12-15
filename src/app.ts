@@ -4,6 +4,9 @@ import eventRoutes from "./modules/events/events.routes";
 import venueRoutes from "./modules/venue/venue.routes";
 import ticketRoutes from "./modules/tickets/ticket.route"
 const app = express();
+
+app.set("view engine","ejs");
+
 app.use(express.json());
 
 app.use("/api/v1/user", userRoutes);

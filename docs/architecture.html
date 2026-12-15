@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Event Booking Backend — System Architecture</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--foreground, #172033);
+    font-family: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+    font-size: 15px;
+    line-height: 1.62;
+  }
+  main { width: 100%; max-width: 860px; margin: 0 auto; padding: 4px 0 44px; }
+
+  .hero { padding: 18px 0 4px; }
+  .eyebrow {
+    font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--muted-foreground, #64748b); font-weight: 700;
+  }
+  h1 {
+    font-size: clamp(28px, 5.4vw, 46px); line-height: 1.04;
+    letter-spacing: -.035em; margin: 8px 0 10px; font-weight: 800;
+  }
+  .lede { max-width: 64ch; color: var(--muted-foreground, #64748b); font-size: 15.5px; margin: 0; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+  .badge {
+    font-size: 11.5px; padding: 4px 9px; border: 1px solid var(--border, #dbe3ee);
+    border-radius: 999px; color: var(--foreground); background: var(--secondary, transparent);
+    white-space: nowrap;
+  }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 9px; margin: 20px 0 4px;
+  }
+  .stat {
+    background: var(--card, #fff); border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 10px) + 4px); padding: 12px 14px;
+  }
+  .stat b { display: block; font-size: 25px; line-height: 1.05; letter-spacing: -.03em; }
+  .stat span { font-size: 11.5px; color: var(--muted-foreground, #64748b); }
+
+  .legend {
+    display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px;
+    color: var(--muted-foreground, #64748b); margin: 12px 0 0;
+  }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+
+  section { margin-top: 32px; }
+  .sec-head { display: flex; align-items: baseline; gap: 10px; }
+  .sec-num {
+    font-family: var(--font-mono, ui-monospace, monospace); font-size: 10.5px;
+    color: var(--muted-foreground, #64748b); border: 1px solid var(--border, #e2e8f0);
+    border-radius: 6px; padding: 1px 6px; white-space: nowrap;
+  }
+  h2 { font-size: 19px; letter-spacing: -.018em; margin: 0; }
+  .sec-sub { color: var(--muted-foreground, #64748b); font-size: 13.5px; margin: 3px 0 13px; }
+
+  .figure {
+    background: var(--card, #fff); border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 10px) + 6px); padding: 10px;
+    overflow-x: auto;
+  }
+  .figure .diagram { border: 0; background: transparent; padding: 0; }
+  .diagram { overflow-x: auto; }
+  .diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  .diagram-error {
+    font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px;
+    color: var(--destructive, #b91c1c); padding: 14px;
+  }
+
+  .flow {
+    border: 1px solid var(--border, #e2e8f0); border-radius: calc(var(--radius, 10px) + 6px);
+    background: var(--card, #fff); padding: 14px; margin-top: 13px;
+  }
+  .flow-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .flow h3 { font-size: 14.5px; margin: 0; letter-spacing: -.01em; }
+  .flow .diagram { padding: 2px 0; }
+  .flow .notes { margin-top: 8px; }
+
+  .notes { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted-foreground, #64748b); }
+  .notes li { margin: 3px 0; }
+  .notes strong { color: var(--foreground); }
+  .notes code { font-size: .94em; }
+
+  .callout {
+    border-left: 3px solid var(--warning, #d97706);
+    background: var(--secondary, rgba(148, 163, 184, .08));
+    border-radius: 0 8px 8px 0; padding: 10px 12px; font-size: 12.5px;
+    margin-top: 11px; color: var(--muted-foreground, #64748b);
+  }
+  .callout strong { color: var(--foreground); }
+  .callout.info { border-left-color: var(--info, #2563eb); }
+  .callout.danger { border-left-color: var(--destructive, #dc2626); }
+
+  .table-wrap {
+    overflow-x: auto; border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 10px) + 6px); background: var(--card, #fff);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 600px; }
+  th {
+    text-align: left; font-size: 10px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted-foreground, #64748b); padding: 10px 12px;
+    border-bottom: 1px solid var(--border, #e2e8f0); background: var(--secondary, #f8fafc);
+    font-weight: 700; white-space: nowrap;
+  }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border, #e2e8f0); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td code, .notes code, .callout code {
+    font-family: var(--font-mono, ui-monospace, monospace); font-size: .92em;
+    background: var(--code-background, rgba(148, 163, 184, .14));
+    padding: 1px 5px; border-radius: 5px;
+  }
+
+  .pill {
+    display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px;
+    border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5;
+  }
+  .pill.ok { color: var(--success, #15803d); }
+  .pill.warn { color: var(--warning, #b45309); }
+  .pill.bad { color: var(--destructive, #b91c1c); }
+  .pill.plan { color: var(--muted-foreground, #64748b); }
+
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
+  .mini {
+    border: 1px solid var(--border, #e2e8f0); border-radius: calc(var(--radius, 10px) + 4px);
+    background: var(--card, #fff); padding: 12px 14px;
+  }
+  .mini h4 { margin: 0 0 5px; font-size: 12.5px; letter-spacing: -.01em; }
+  .mini p { margin: 0; font-size: 12px; color: var(--muted-foreground, #64748b); }
+
+  footer {
+    margin-top: 38px; padding-top: 14px; border-top: 1px solid var(--border, #e2e8f0);
+    font-size: 11.5px; color: var(--muted-foreground, #64748b);
+    display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="eyebrow">System documentation · snapshot 4c3c27d</div>
+    <h1>Event Booking Backend</h1>
+    <p class="lede">
+      How the API actually works today: architecture, request path, data model, runtime flows and the gaps
+      between the schema and the code. Partially built and dead code is labelled, not hidden.
+    </p>
+    <div class="badges">
+      <span class="badge">Bun runtime</span>
+      <span class="badge">Express 5</span>
+      <span class="badge">PostgreSQL 17</span>
+      <span class="badge">Drizzle ORM</span>
+      <span class="badge">JWT + bcrypt</span>
+      <span class="badge">Zod 4</span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>6</b><span>database tables</span></div>
+    <div class="stat"><b>7</b><span>live route handlers</span></div>
+    <div class="stat"><b>4</b><span>mounted routers</span></div>
+    <div class="stat"><b>0</b><span>booking endpoints</span></div>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#16a34a"></i>works</span>
+    <span><i style="background:#d97706"></i>partial / broken response</span>
+    <span><i style="background:#dc2626"></i>missing or broken</span>
+    <span><i style="background:#64748b"></i>not mounted</span>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">01</span><h2>System architecture</h2></div>
+    <p class="sec-sub">One Express process over a Postgres pool, with a module-per-domain layout and empty placeholders for the missing domains.</p>
+    <div class="figure">
+      <div class="diagram" data-diagram="arch"></div>
+    </div>
+    <ul class="notes">
+      <li><strong>Four routers are mounted</strong> in <code>app.ts</code>: user, events, venues and ticket. Bookings, seats and payments are not mounted.</li>
+      <li><strong>The layering is consistent where code exists:</strong> controller → service → repository → Drizzle → <code>pg</code> Pool → Postgres.</li>
+      <li><strong>Auth is per-route,</strong> not global: only event creation and <code>/ticket/mine</code> use <code>authMiddleware</code>.</li>
+      <li><strong>Cache, queue, payments and bookings are placeholders.</strong> The queue/cache files are empty; the bookings module has no code.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">02</span><h2>Request lifecycle</h2></div>
+    <p class="sec-sub">What happens to an HTTP call from socket to SQL and back, including where validation and auth are skipped.</p>
+    <div class="figure">
+      <div class="diagram" data-diagram="request"></div>
+    </div>
+    <div class="callout danger">
+      <strong>No global error handler.</strong> <code>error.middleware copy.ts</code> is a 0-byte file. Each controller
+      catches its own errors, and ticket controllers do not await their services, so those rejections escape the
+      <code>try/catch</code> entirely.
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">03</span><h2>Data model</h2></div>
+    <p class="sec-sub">Six tables, six relationships. The booking chain is user → booking → ticket → seat, with event and venue hanging off it.</p>
+    <div class="figure">
+      <div class="diagram" data-diagram="er"></div>
+    </div>
+    <div class="split">
+      <div class="mini">
+        <h4>Booking chain</h4>
+        <p><code>users</code> 1→N <code>bookings</code> 1→N <code>ticket</code> N→1 <code>seats</code>. A ticket never stores the event directly; the event is reached through the booking.</p>
+      </div>
+      <div class="mini">
+        <h4>Inventory chain</h4>
+        <p><code>venues</code> 1→N <code>events</code> and 1→N <code>seats</code>. Seats are physical venue seats, not per-event inventory, so there is no event-level availability.</p>
+      </div>
+      <div class="mini">
+        <h4>Ownership</h4>
+        <p><code>events.created_by</code> and <code>bookings.userId</code> point at users. There is no role column, so “organizer” and “admin” are not enforceable.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>Schema drift:</strong> <code>ticket.ts</code> declares <code>unique(bookingId, seatId)</code>, but migration
+      <code>0007</code> never creates it. The database therefore accepts duplicate tickets for the same booking and seat.
+    </div>
+    <ul class="notes">
+      <li><strong>No money anywhere.</strong> No price, amount, currency or payment intent columns.</li>
+      <li><strong>No unique email.</strong> <code>users.email</code> is a plain <code>varchar</code>; duplicate accounts are possible under concurrency.</li>
+      <li><strong>Nullable ticket FKs.</strong> A ticket row can exist with no booking and no seat.</li>
+      <li><strong>No seat generation.</strong> Nothing inserts into <code>seats</code> when a venue is created.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">04</span><h2>Runtime flows</h2></div>
+    <p class="sec-sub">The six flows that exist in code, drawn from the actual handlers — including the broken response paths.</p>
+
+    <div class="flow">
+      <div class="flow-head"><h3>4.1 Sign up</h3><span class="pill ok">works</span></div>
+      <div class="diagram" data-diagram="signup"></div>
+      <ul class="notes">
+        <li>The duplicate-email check is a <strong>read-then-insert</strong>, not a database constraint.</li>
+        <li><code>INSERT ... RETURNING *</code> returns the bcrypt hash, and the controller sends the whole row.</li>
+        <li>No Zod validation on the body; any error becomes HTTP 500 with the raw error text.</li>
+      </ul>
+    </div>
+
+    <div class="flow">
+      <div class="flow-head"><h3>4.2 Sign in</h3><span class="pill ok">works</span></div>
+      <div class="diagram" data-diagram="signin"></div>
+      <ul class="notes">
+        <li>JWT payload is <code>{ userId, email }</code>, HS256, expires in 1 day.</li>
+        <li>The token is nested under <code>user</code>: <code>{ message, user: { user, token } }</code>.</li>
+        <li>Bad credentials return <strong>500</strong>, not 401.</li>
+      </ul>
+    </div>
+
+    <div class="flow">
+      <div class="flow-head"><h3>4.3 Create a venue</h3><span class="pill ok">works</span></div>
+      <div class="diagram" data-diagram="venue"></div>
+      <ul class="notes">
+        <li>Public route, no auth and no role check.</li>
+        <li>Zod validates <code>location</code> and <code>totalNumberSeats</code>; invalid input returns <strong>404</strong>.</li>
+        <li>Creating a venue does not create its seat rows.</li>
+      </ul>
+    </div>
+
+    <div class="flow">
+      <div class="flow-head"><h3>4.4 Create an event</h3><span class="pill warn">partial</span></div>
+      <div class="diagram" data-diagram="event"></div>
+      <ul class="notes">
+        <li>Requires <code>Authorization: Bearer &lt;jwt&gt;</code>; <code>createdBy</code> comes from the token, not the body.</li>
+        <li>Service rules: <code>endTime &gt; startTime</code> and <code>totalSeats &gt; 0</code>.</li>
+        <li><strong>DB errors are swallowed by the repository</strong> and returned as values, so a failed insert can produce <strong>201 Created</strong> with an error object in the response.</li>
+        <li>The venue is not checked before insert; only the FK constraint catches a bad <code>venueId</code>.</li>
+      </ul>
+    </div>
+
+    <div class="flow">
+      <div class="flow-head"><h3>4.5 Issue tickets</h3><span class="pill bad">broken response</span></div>
+      <div class="diagram" data-diagram="issue"></div>
+      <ul class="notes">
+        <li>Public route, commented as “Admin”. There is no role check, so anyone can mint tickets.</li>
+        <li>No booking existence, ownership, status, seat availability or event/venue consistency check.</li>
+        <li>The controller does <strong>not await</strong> the service. <code>res.json</code> serializes the pending Promise as <code>{}</code>, so success returns <code>{ data: {} }</code>.</li>
+        <li>One multi-row insert, no transaction and no explicit rollback boundary.</li>
+      </ul>
+    </div>
+
+    <div class="flow">
+      <div class="flow-head"><h3>4.6 Read tickets</h3><span class="pill bad">broken</span></div>
+      <div class="diagram" data-diagram="read"></div>
+      <ul class="notes">
+        <li><code>/ticket/mine</code> runs the correct join but does not await it, so the client gets <code>{ data: {} }</code>.</li>
+        <li><code>/ticket/booking/:bookingId</code> reads <code>req.body</code> instead of <code>req.params</code>; a normal GET throws and returns 500.</li>
+        <li>The <code>:bookingId</code> path parameter is never used. With a JSON array body the handler still never sends a response.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">05</span><h2>Booking lifecycle</h2></div>
+    <p class="sec-sub">The status enum suggests a normal hold → pay → confirm lifecycle. No code implements any transition.</p>
+    <div class="figure">
+      <div class="diagram" data-diagram="state"></div>
+    </div>
+    <div class="callout">
+      <strong>Designed, not built.</strong> <code>booking_status</code> exists in migration <code>0006</code>, but no service
+      creates a booking, no payment captures money, no job expires a hold and no endpoint cancels one.
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">06</span><h2>Implemented vs missing</h2></div>
+    <p class="sec-sub">The product needs a chain. The code currently implements the two ends of it and skips the middle.</p>
+    <div class="figure">
+      <div class="diagram" data-diagram="journey"></div>
+    </div>
+    <div class="callout info">
+      A ticket requires a booking row, but <strong>nothing in the API can create one</strong>. The only way to exercise
+      ticket creation today is to insert a booking manually into Postgres.
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">07</span><h2>API surface</h2></div>
+    <p class="sec-sub">Base URL <code>http://localhost:3000/api/v1</code>. Seven live handlers across four routers.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Path</th><th>Auth</th><th>Validation</th><th>Status</th><th>Reality</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>POST</td><td><code>/user/auth/signup</code></td><td>—</td><td>none</td><td><span class="pill ok">works</span></td><td>Returns the bcrypt hash</td></tr>
+          <tr><td>POST</td><td><code>/user/auth/signin</code></td><td>—</td><td>none</td><td><span class="pill ok">works</span></td><td>Token nested under <code>user</code></td></tr>
+          <tr><td>POST</td><td><code>/venues/create</code></td><td>—</td><td>Zod</td><td><span class="pill ok">works</span></td><td>Public; no seats created</td></tr>
+          <tr><td>POST</td><td><code>/events/create</code></td><td>Bearer</td><td>Zod</td><td><span class="pill warn">partial</span></td><td>DB error can return 201</td></tr>
+          <tr><td>POST</td><td><code>/ticket/create</code></td><td>—</td><td>manual</td><td><span class="pill bad">broken response</span></td><td>Public; returns <code>{data:{}}</code></td></tr>
+          <tr><td>GET</td><td><code>/ticket/booking/:bookingId</code></td><td>—</td><td>none</td><td><span class="pill bad">broken</span></td><td>Reads <code>req.body</code>, returns 500</td></tr>
+          <tr><td>GET</td><td><code>/ticket/mine</code></td><td>Bearer</td><td>none</td><td><span class="pill bad">broken response</span></td><td>Correct query; empty response</td></tr>
+          <tr><td>—</td><td><code>/bookings/*</code></td><td>—</td><td>—</td><td><span class="pill plan">not mounted</span></td><td>Module is empty</td></tr>
+          <tr><td>—</td><td><code>/seats/*</code></td><td>—</td><td>—</td><td><span class="pill plan">not mounted</span></td><td>No route file exists</td></tr>
+          <tr><td>—</td><td><code>/payments/*</code></td><td>—</td><td>—</td><td><span class="pill plan">not mounted</span></td><td>Controller is empty</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">08</span><h2>Deployment</h2></div>
+    <p class="sec-sub">Local development is a Bun process plus a Postgres container; migrations are applied by drizzle-kit.</p>
+    <div class="figure">
+      <div class="diagram" data-diagram="deploy"></div>
+    </div>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Variable</th><th>Used by</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>DATABASE_URL</code></td><td><code>config/env.ts</code></td><td>Postgres connection string; compose default is <code>postgres://test:123@localhost:5432/bookingSystem</code></td></tr>
+          <tr><td><code>PORT</code></td><td><code>config/env.ts</code></td><td>Defaults to <code>3000</code></td></tr>
+          <tr><td><code>JWT_SECRET_KEY</code></td><td><code>config/env.ts</code></td><td>No validation; missing value breaks signing and verification</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>Doc bug:</strong> <code>.env.example</code> lists <code>DATABASE_STRING</code>, but the code reads
+      <code>DATABASE_URL</code>. Copying the example as-is produces a broken pool configuration.
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">09</span><h2>Top risks</h2></div>
+    <p class="sec-sub">Ordered by impact. Every row is observable in the current code, not hypothetical.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Severity</th><th>Finding</th><th>Impact</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill bad">critical</span></td><td>No booking creation flow</td><td>The core product flow cannot start; tickets need a manually inserted booking</td></tr>
+          <tr><td><span class="pill bad">critical</span></td><td>No payments and no price field</td><td>Cannot charge, confirm or refund; <code>CONFIRMED</code> is unreachable</td></tr>
+          <tr><td><span class="pill bad">critical</span></td><td>Ticket creation is public and unchecked</td><td>Anyone can mint tickets for any booking or seat</td></tr>
+          <tr><td><span class="pill bad">critical</span></td><td>Signup response leaks the bcrypt hash</td><td>Password material is exposed in API responses and logs</td></tr>
+          <tr><td><span class="pill warn">high</span></td><td><code>users.email</code> is not unique</td><td>Duplicate accounts and ambiguous sign-in</td></tr>
+          <tr><td><span class="pill warn">high</span></td><td>Ticket unique constraint is not migrated</td><td>Duplicate tickets for the same booking and seat</td></tr>
+          <tr><td><span class="pill warn">high</span></td><td>Ticket services are not awaited</td><td>Empty responses and unhandled promise rejections</td></tr>
+          <tr><td><span class="pill warn">high</span></td><td>Ticket-by-booking handler is broken</td><td>Reads <code>req.body</code>, ignores the path parameter, returns 500</td></tr>
+          <tr><td><span class="pill warn">high</span></td><td>Event repository swallows DB errors</td><td>FK violations and other failures return HTTP 201</td></tr>
+          <tr><td><span class="pill warn">high</span></td><td>No seat provisioning or availability</td><td>Tickets reference non-existent seats; no double-booking control</td></tr>
+          <tr><td><span class="pill plan">medium</span></td><td>No roles or admin guard</td><td>“Admin” endpoints are indistinguishable from user endpoints</td></tr>
+          <tr><td><span class="pill plan">medium</span></td><td>No transaction around ticket issuance</td><td>No explicit atomic boundary if the logic grows</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">10</span><h2>Target design in one paragraph</h2></div>
+    <p class="sec-sub">The shortest path from skeleton to a coherent booking system.</p>
+    <div class="figure" style="padding:14px">
+      <p style="margin:0;font-size:13px;color:var(--muted-foreground,#64748b)">
+        Add a booking module that reserves seats in a transaction, separate physical seats from per-event inventory,
+        put a price on events, add payments with an idempotent webhook, and issue tickets only when a booking becomes
+        <code>CONFIRMED</code>. Enforce <code>UNIQUE(bookingId, seatId)</code> in a real migration, add
+        <code>users.role</code>, protect admin routes, unify Zod validation and error handling, and add event
+        listing plus cancellation/expiry. Then index every FK, use <code>timestamptz</code>, and cover the flows with
+        service and route tests against a disposable Postgres container.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <span>Snapshot <code>main @ 4c3c27d</code> · 26 Nov 2026</span>
+    <span>Full write-up: <code>docs/ARCHITECTURE.md</code></span>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(async function () {
+const sources = {
+  arch: `flowchart TB
+    C["API client<br/>frontend · curl · Postman"]
+
+    subgraph APP["Bun runtime · Express 5 · :3000"]
+      direction TB
+      J["express.json()"]
+
+      subgraph ROUTES["Mounted routers · /api/v1"]
+        direction LR
+        R1["/user<br/>signup · signin"]
+        R2["/events<br/>create (JWT)"]
+        R3["/venues<br/>create"]
+        R4["/ticket<br/>create · by booking · mine (JWT)"]
+      end
+
+      subgraph LAYERS["Request layers"]
+        direction LR
+        CT["Controller<br/>HTTP in/out"]
+        SV["Service<br/>business rules"]
+        RP["Repository<br/>Drizzle queries"]
+      end
+
+      AM["authMiddleware<br/>JWT Bearer"]
+
+      subgraph STUBS["Present but not wired"]
+        direction LR
+        B["bookings<br/>empty module"]
+        S["seats<br/>no routes"]
+        P["payments<br/>empty"]
+        Q["cache / queue<br/>empty"]
+      end
+    end
+
+    subgraph DATA["Data layer"]
+      POOL["pg Pool"]
+      PG[("PostgreSQL 17<br/>bookingSystem")]
+      MIG["drizzle-kit<br/>0000 → 0007"]
+    end
+
+    ENV["config/env.ts<br/>PORT · DATABASE_URL · JWT_SECRET_KEY"]
+
+    C -->|"HTTP JSON"| J
+    J --> ROUTES
+    ROUTES --> LAYERS
+    R2 -.-> AM
+    R4 -.-> AM
+    LAYERS --> POOL --> PG
+    MIG -.-> PG
+    ENV -.-> APP
+    STUBS -.->|"unmounted / empty"| APP`,
+
+  request: `flowchart TD
+    A["HTTP request"] --> B["express.json()<br/>parse JSON body"]
+    B --> C{"Route mounted<br/>under /api/v1?"}
+    C -- No --> D["404 · Express default"]
+    C -- Yes --> E{"Route has<br/>authMiddleware?"}
+    E -- Yes --> F{"Valid Bearer JWT?"}
+    F -- No --> G["401 Unauthorized"]
+    F -- Yes --> H["req.user = { id }"]
+    E -- No --> I["Controller"]
+    H --> I
+    I --> J{"Zod schema used?"}
+    J -- "Yes · events, venues" --> K{"Body valid?"}
+    K -- No --> L["4xx + Zod issues"]
+    K -- Yes --> M["Service"]
+    J -- "No · users, tickets" --> M
+    M --> N{"Business rules pass?"}
+    N -- No --> O["throw Error"]
+    O --> P["Controller catch<br/>500 / 404 + raw error"]
+    N -- Yes --> Q["Repository"]
+    Q --> R["Drizzle ORM"]
+    R --> S["pg Pool"]
+    S --> T[("PostgreSQL")]
+    T --> U["Rows"]
+    U --> V["res.json(...)"]
+    L --> V
+    G --> V
+    D --> V
+    P --> V`,
+
+  er: `erDiagram
+    USERS ||--o{ EVENTS : "creates"
+    USERS ||--o{ BOOKINGS : "places"
+    VENUES ||--o{ EVENTS : "hosts"
+    VENUES ||--o{ SEATS : "contains"
+    EVENTS ||--o{ BOOKINGS : "receives"
+    BOOKINGS ||--o{ TICKET : "issues"
+    SEATS ||--o{ TICKET : "assigned to"
+
+    USERS {
+      int id PK "identity"
+      varchar name "255 · not null"
+      varchar password "bcrypt hash · not null"
+      varchar email "255 · not null · NOT UNIQUE"
+      timestamp created_at "default now()"
+      timestamp updated_at "default now()"
+    }
+
+    VENUES {
+      int venue_id PK "identity"
+      varchar location "255 · not null"
+      int total_number_seats "not null"
+    }
+
+    SEATS {
+      int seat_id PK "identity"
+      int venue_id FK "not null"
+      varchar seat_number "not null"
+    }
+
+    EVENTS {
+      int eventId PK "identity"
+      varchar title "255 · not null"
+      varchar description "not null"
+      int venue_id FK "not null"
+      timestamp start_time "not null"
+      timestamp end_time "not null"
+      int total_seats "not null"
+      varchar event_status "default upcoming"
+      int created_by FK "not null"
+      timestamp created_at "default now()"
+      timestamp updated_at "default now()"
+    }
+
+    BOOKINGS {
+      int bookingId PK "identity"
+      int userId FK "not null"
+      enum bookingStatus "PENDING default"
+      timestamp booking_time "default now()"
+      int eventId FK "not null"
+    }
+
+    TICKET {
+      int ticketId PK "identity"
+      int bookingId FK "nullable"
+      int seatId FK "nullable"
+    }`,
+
+  signup: `sequenceDiagram
+    autonumber
+    participant C as Client
+    participant CT as Controller
+    participant SV as Service
+    participant RP as Repository
+    participant DB as PostgreSQL
+
+    C->>CT: POST /user/auth/signup {name, email, password}
+    CT->>SV: createUser(body)
+    SV->>RP: findUserByEmail(email)
+    RP->>DB: SELECT * FROM users WHERE email = $1
+    DB-->>RP: row | none
+    alt email already exists
+      SV-->>CT: throw "User already exists"
+      CT-->>C: 500 { message }
+    else new email
+      SV->>SV: bcrypt.hash(password, 10)
+      SV->>RP: createUser({ ...data, password: hash })
+      RP->>DB: INSERT INTO users ... RETURNING *
+      DB-->>RP: full user row
+      RP-->>SV: user (includes password hash)
+      SV-->>CT: user
+      CT-->>C: 201 { message, user }
+    end
+    Note over CT,C: No Zod validation. The response includes the bcrypt hash.`,
+
+  signin: `sequenceDiagram
+    autonumber
+    participant C as Client
+    participant CT as Controller
+    participant SV as Service
+    participant RP as Repository
+    participant DB as PostgreSQL
+
+    C->>CT: POST /user/auth/signin {email, password}
+    CT->>SV: signIn(body)
+    SV->>RP: findUserByEmail(email)
+    RP->>DB: SELECT * FROM users WHERE email = $1
+    DB-->>RP: user | none
+    alt no user
+      SV-->>CT: throw "User Is not created"
+      CT-->>C: 500 { message }
+    else user found
+      SV->>SV: bcrypt.compare(password, hash)
+      alt password invalid
+        SV-->>CT: throw "Email or Password is invalid"
+        CT-->>C: 500 { message }
+      else password valid
+        SV->>SV: jwt.sign({ userId, email }, secret, 1d)
+        SV-->>CT: { user, token }
+        CT-->>C: 200 { message, user: { user, token } }
+      end
+    end`,
+
+  venue: `sequenceDiagram
+    autonumber
+    participant C as Client
+    participant CT as Controller
+    participant SV as Service
+    participant RP as Repository
+    participant DB as PostgreSQL
+
+    C->>CT: POST /venues/create {location, totalNumberSeats}
+    Note over CT: No auth middleware
+    CT->>CT: createVenueSchema.safeParse(body)
+    alt invalid body
+      CT-->>C: 404 { message, error }
+    else valid
+      CT->>SV: createVenues({ location, totalNumberOfSeats })
+      SV->>RP: createVenue(data)
+      RP->>DB: INSERT INTO venues ... RETURNING *
+      DB-->>RP: venue row
+      RP-->>SV: venue
+      SV-->>CT: venue
+      CT-->>C: 201 { message, data }
+    end`,
+
+  event: `sequenceDiagram
+    autonumber
+    participant A as Admin
+    participant MW as authMiddleware
+    participant CT as Controller
+    participant SV as Service
+    participant RP as Repository
+    participant DB as PostgreSQL
+
+    A->>MW: POST /events/create + Bearer JWT
+    MW->>MW: jwt.verify → req.user = { id }
+    MW->>CT: next()
+    CT->>CT: createEventSchema.safeParse(body)
+    alt invalid body
+      CT-->>A: 404 { message, issues }
+    else valid
+      CT->>SV: createEvent({ ..., createdBy: req.user.id })
+      SV->>SV: endTime > startTime? totalSeats > 0?
+      alt rule fails
+        SV-->>CT: throw Error
+        CT-->>A: 404 { message, error }
+      else rules pass
+        SV->>RP: createEvent(...)
+        RP->>DB: INSERT INTO events ... RETURNING *
+        alt DB accepts
+          DB-->>RP: event row
+          RP-->>SV: event
+          SV-->>CT: event
+          CT-->>A: 201 { message, event }
+        else FK violation or DB error
+          DB-->>RP: error
+          RP-->>SV: returns error object
+          SV-->>CT: error object
+          CT-->>A: 201 "created" + error object
+        end
+      end
+    end
+    Note over CT,DB: The venue is not checked before insert. Only the FK constraint stops a bad venueId.`,
+
+  issue: `sequenceDiagram
+    autonumber
+    participant A as Admin
+    participant CT as Controller
+    participant SV as Service
+    participant RP as Repository
+    participant DB as PostgreSQL
+
+    A->>CT: POST /ticket/create {bookingId, seatIds[]}
+    Note over CT: No auth · no Zod · schema unused
+    CT->>CT: check bookingId is int + seatIds non-empty
+    opt invalid input
+      CT-->>A: 500 "Invalid booking ids or Seat Ids" (no return)
+    end
+    CT->>SV: createTicketService(data)
+    SV->>RP: createTicket(data)
+    RP->>RP: seatIds.map(seatId => {bookingId, seatId})
+    RP->>DB: INSERT INTO ticket ... RETURNING *
+    alt FK violation
+      DB-->>RP: error
+      RP-->>SV: rejected promise
+      SV-->>CT: rejected promise
+      Note over CT: promise never awaited → unhandled rejection
+      CT-->>A: 200 { data: {} }
+    else insert succeeds
+      DB-->>RP: ticket rows
+      RP-->>SV: rows
+      SV-->>CT: Promise
+      CT-->>A: 200 { data: {} }
+    end
+    Note over CT,DB: One bulk insert, no transaction, no seat availability check, no event/venue consistency check.`,
+
+  read: `sequenceDiagram
+    autonumber
+    participant C as Client
+    participant MW as authMiddleware
+    participant CT as Controller
+    participant SV as Service
+    participant RP as Repository
+    participant DB as PostgreSQL
+
+    Note over C,DB: GET /ticket/mine (protected)
+    C->>MW: GET /ticket/mine + Bearer
+    MW->>CT: req.user = { id }
+    CT->>SV: getUserTicketsService(userId)
+    SV->>RP: getUserTickets(userId)
+    RP->>DB: SELECT ticket JOIN bookings WHERE bookings.userId = $1
+    DB-->>RP: rows
+    RP-->>SV: rows
+    SV-->>CT: Promise (not awaited)
+    CT-->>C: 200 { data: {} }
+
+    Note over C,DB: GET /ticket/booking/:bookingId (public)
+    C->>CT: GET /ticket/booking/42
+    CT->>CT: const [bookingId, userId] = req.body
+    Note over CT: req.body is undefined → TypeError, and the route param is ignored
+    CT-->>C: 500 { message }
+    Note over CT: With a JSON array body the destructuring succeeds, but the handler never sends a response.`,
+
+  state: `stateDiagram-v2
+    [*] --> PENDING: booking created
+    PENDING --> CONFIRMED: payment captured
+    PENDING --> EXPIRED: hold timeout
+    PENDING --> CANCELLED: user or admin cancels
+    CONFIRMED --> CANCELLED: refund or cancellation
+    CONFIRMED --> [*]: event completed
+    CANCELLED --> [*]
+    EXPIRED --> [*]
+
+    note right of PENDING
+      Default value in the schema.
+      No code creates bookings yet.
+    end note
+
+    note right of CONFIRMED
+      Payments module is empty,
+      so nothing can reach this state.
+    end note`,
+
+  journey: `flowchart TD
+    AU["Sign up / sign in<br/>POST /user/auth/*"] --> E["Create event<br/>POST /events/create"]
+    V["Create venue<br/>POST /venues/create"] --> E
+    E -.-> EL["List / browse events<br/>missing"]
+    EL -.-> BK["Create booking<br/>missing"]
+    BK -.-> PAY["Pay and confirm<br/>missing"]
+    PAY -.-> TC["Issue tickets<br/>POST /ticket/create"]
+    TC --> TM["View my tickets<br/>GET /ticket/mine"]
+    BK -.-> SEAT["Seat map and availability<br/>missing"]
+    PAY -.-> CAN["Cancel / refund / expire<br/>missing"]
+    BK -.-> TB["Tickets by booking<br/>broken handler"]
+    AU -.-> BK
+    V -.-> ADM["Roles / admin guard<br/>missing"]
+
+    classDef built fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:1.5px
+    classDef missing fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:1.5px
+    class V,E,AU,TC,TM built
+    class EL,BK,PAY,SEAT,CAN,TB,ADM missing`,
+
+  deploy: `flowchart TB
+    CLIENT["API client"]
+
+    subgraph DEV["Developer machine"]
+      BUN["bun --watch src/server.ts<br/>:3000"]
+      DK["drizzle-kit migrate"]
+    end
+
+    subgraph DOCKER["docker compose"]
+      PG[("postgres:17<br/>db: bookingSystem<br/>:5432")]
+      VOL[("pgdata volume")]
+    end
+
+    ENV[".env<br/>DATABASE_URL · JWT_SECRET_KEY · PORT"]
+
+    CLIENT -->|"HTTP :3000"| BUN
+    BUN -->|"pg Pool · TCP 5432"| PG
+    PG --- VOL
+    DK -->|"applies 0000–0007"| PG
+    ENV -.-> BUN
+    ENV -.-> DK`
+};
+
+const mermaid = window.mermaid;
+
+if (mermaid) {
+  const root = document.documentElement;
+  const css = getComputedStyle(root);
+  const read = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+
+  const bg = read("--background", "#ffffff");
+  const fg = read("--foreground", "#172033");
+  const muted = read("--muted-foreground", read("--muted", "#64748b"));
+  const card = read("--card", "#ffffff");
+  const border = read("--border", "#dbe3ee");
+  const secondary = read("--secondary", "#f1f5f9");
+
+  const luminance = (color) => {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    } catch {
+      return 1;
+    }
+  };
+
+  const dark = luminance(bg) < 0.5;
+  const p = dark
+    ? {
+        node: "#1c2533",
+        node2: "#1b2b26",
+        surface: "#121821",
+        surface2: "#171f2b",
+        text: "#e7edf7",
+        line: "#93a4bd",
+        border: "#3b4a61",
+        note: "#2b2618",
+        activation: "#223047"
+      }
+    : {
+        node: "#eef4ff",
+        node2: "#e9f8f1",
+        surface: "#ffffff",
+        surface2: "#f6f8fc",
+        text: "#172033",
+        line: "#5c6c83",
+        border: "#c9d6e8",
+        note: "#fff7e0",
+        activation: "#dbeafe"
+      };
+
+  const themeVariables = {
+    darkMode: dark,
+    background: p.surface,
+    primaryColor: p.node,
+    primaryTextColor: p.text,
+    primaryBorderColor: p.border,
+    secondaryColor: p.node2,
+    tertiaryColor: p.surface2,
+    lineColor: p.line,
+    textColor: p.text,
+    mainBkg: p.node,
+    nodeBorder: p.border,
+    clusterBkg: p.surface2,
+    clusterBorder: p.border,
+    edgeLabelBackground: p.surface,
+    titleColor: p.text,
+    actorBkg: p.node,
+    actorBorder: p.border,
+    actorTextColor: p.text,
+    actorLineColor: p.line,
+    signalColor: p.text,
+    signalTextColor: p.text,
+    labelBoxBkgColor: p.node,
+    labelBoxBorderColor: p.border,
+    labelTextColor: p.text,
+    loopTextColor: p.text,
+    noteBkgColor: p.note,
+    noteTextColor: p.text,
+    noteBorderColor: p.border,
+    activationBkgColor: p.activation,
+    activationBorderColor: p.border,
+    sequenceNumberColor: p.text,
+    attributeBackgroundColorOdd: p.surface,
+    attributeBackgroundColorEven: p.surface2,
+    fontSize: "15px"
+  };
+
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    securityLevel: "loose",
+    fontFamily: getComputedStyle(document.body).fontFamily,
+    themeVariables,
+    flowchart: { htmlLabels: true, curve: "basis", padding: 12, useMaxWidth: true },
+    sequence: { useMaxWidth: true, wrap: true, width: 120, actorMargin: 26, mirrorActors: false },
+    er: { useMaxWidth: true, layoutDirection: "TB", minEntityWidth: 130, entityPadding: 10 },
+    state: { useMaxWidth: true }
+  });
+
+  await document.fonts.ready;
+
+  for (const el of document.querySelectorAll("[data-diagram]")) {
+    const id = el.getAttribute("data-diagram");
+    const src = sources[id];
+    if (!src) continue;
+    try {
+      const { svg } = await mermaid.render("m-" + id, src);
+      el.innerHTML = svg;
+    } catch (err) {
+      console.error("Mermaid render failed for " + id, err);
+      el.innerHTML = '<div class="diagram-error">Diagram "' + id + '" failed to render. See the browser console.</div>';
+    }
+  }
+
+  document.documentElement.setAttribute("data-diagrams", "ready");
+} else {
+  console.error("Failed to load Mermaid");
+  document.querySelectorAll("[data-diagram]").forEach((el) => {
+    el.innerHTML = '<div class="diagram-error">Could not load Mermaid from the CDN. Open this page with internet access.</div>';
+  });
+}
+})();
+</script>
+</body>
+</html>

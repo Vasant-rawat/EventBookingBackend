@@ -13,7 +13,7 @@ const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
     }
     const [type, token] = authHeader.split(" ");
 
-    if (type !== "Bearer" || !token) {
+    if (type !== "Bearer " || !token) {
       return res.status(401).json({
         message: "invalid Authorization format",
       });

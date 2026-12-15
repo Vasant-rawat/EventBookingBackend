@@ -8,7 +8,7 @@ import {
 import { userTable } from "./user";
 import { eventSchema } from "./event";
 
-const bookingStausEnum = pgEnum("booking_status", [
+export const bookingStausEnum = pgEnum("booking_status", [
   "PENDING",
   "CONFIRMED",
   "CANCELLED",
