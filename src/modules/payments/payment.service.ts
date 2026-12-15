@@ -5,6 +5,8 @@ import { findBookingById } from "../bookings/bookings.repository";
 import { db } from "../../database";
 import { eventSchema } from "../../database/schema/event";
 import { eq } from "drizzle-orm";
+import { seatSchema } from "../../database/schema/seats";
+import { ticketSchema } from "../../database/schema/ticket";
 
 const razorpay =new Razorpay({
     key_id:env.keyId,
@@ -24,4 +26,8 @@ if(booking.bookingStatus !== "PENDING"){
 }
 const [event]= await db.select().from(eventSchema).where(eq(eventSchema.eventId ,booking.eventId));
 if(!event) throw Error("Event Not Found")
+
+
+const seats = await db.select().from(ticketSchema).where(eq(ticketSchema.bookingId,bookingId))
+const amount = event.price * seats.length
 }

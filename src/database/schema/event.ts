@@ -7,7 +7,7 @@ export const eventSchema = pgTable("events", {
     length: 255,
   }).notNull(),
   description: varchar().notNull(),
-  price :integer(),
+  price :integer().notNull(),
   venueId: integer("venue_id")
     .notNull()
     .references(() => venues.venues_id),

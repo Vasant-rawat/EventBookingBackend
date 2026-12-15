@@ -1,0 +1,1 @@
+ALTER TABLE "events" ALTER COLUMN "price" SET NOT NULL;
