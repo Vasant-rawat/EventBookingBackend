@@ -8,7 +8,7 @@ import {
 import { userTable } from "./user";
 import { eventSchema } from "./event";
 
-export const bookingStausEnum = pgEnum("booking_status", [
+export const bookingStatusEnum = pgEnum("booking_status", [
   "PENDING",
   "CONFIRMED",
   "CANCELLED",
@@ -19,7 +19,7 @@ export const bookingSchema = pgTable("bookings", {
   userId: integer()
     .notNull()
     .references(() => userTable.id),
-  bookingStatus: bookingStausEnum().notNull().default("PENDING"),
+  bookingStatus: bookingStatusEnum().notNull().default("PENDING"),
   bookingTime: timestamp("booking_time").defaultNow(),
   eventId: integer()
     .notNull()
