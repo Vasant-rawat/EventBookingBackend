@@ -7,6 +7,8 @@ export async function createTicket(data: { bookingId: number; seatIds: number[] 
     if (data.seatIds.length === 0) {
         throw new Error("At least one seat is  required to issue a ticket");
     }
+
+    // Did this as Seat Ids are Array
     const rows = data.seatIds.map((seatId) => ({
         bookingId: data.bookingId,
         seatId,
