@@ -2,7 +2,8 @@ const Razorpay = require('razorpay');
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "../../database";
 import { paymentSchema } from "../../database/schema/payment";
-export type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+import type { Executor } from "../../database/executor";
+
 export type PaymentStatus = (typeof paymentSchema.paymentStatus.enumValues)[number];
 export async function insertPaymentAttempt(data: {
     bookingId: number;
@@ -11,7 +12,7 @@ export async function insertPaymentAttempt(data: {
     currency?: string;
     provider?: string;
 },
-    tx: Executor = db,
+    tx: Executor= db,
 
 ) {
     const [payment] = await tx.insert(paymentSchema).values(data).returning();
